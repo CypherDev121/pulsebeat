@@ -21,6 +21,30 @@ dotnet publish "app\PulseBeat.csproj" -c Release -r win-x64 --self-contained tru
 New-Item -ItemType Directory -Force -Path "dist\PulseBeat\Beatmaps" | Out-Null
 Copy-Item "beatmaps\*.pbmap" "dist\PulseBeat\Beatmaps\" -Force
 
+# Signature Authenticode optionnelle : definir PB_SIGN_CERT (fichier .pfx) et PB_SIGN_PASS.
+# Sans certificat de signature de code (autorite reconnue), Windows affiche "Editeur inconnu".
+function Get-SignTool {
+  $cmd = Get-Command signtool.exe -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  $kits = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending
+  foreach ($k in $kits) { $p = Join-Path $k.FullName "x64\signtool.exe"; if (Test-Path $p) { return $p } }
+  return $null
+}
+function Invoke-Sign([string]$file) {
+  if (-not $env:PB_SIGN_CERT) { Write-Host "Signature ignoree (PB_SIGN_CERT non defini): $file"; return }
+  if (-not (Test-Path $env:PB_SIGN_CERT)) { throw "PB_SIGN_CERT introuvable: $env:PB_SIGN_CERT" }
+  $st = Get-SignTool
+  if (-not $st) { throw "signtool.exe introuvable (installez le Windows SDK)" }
+  $a = @("sign", "/fd", "SHA256", "/f", $env:PB_SIGN_CERT, "/tr", "http://timestamp.digicert.com", "/td", "SHA256")
+  if ($env:PB_SIGN_PASS) { $a += @("/p", $env:PB_SIGN_PASS) }
+  $a += $file
+  & $st @a
+  if ($LASTEXITCODE -ne 0) { throw "Echec de signature: $file" }
+  Write-Host "Signe: $file"
+}
+
+Invoke-Sign "dist\PulseBeat\PulseBeat.exe"
+
 Write-Host "[4/5] Test logique du jeu..."
 & "dist\PulseBeat\PulseBeat.exe" --selftest
 if ($LASTEXITCODE -ne 0) { throw "PulseBeat --selftest a echoue" }
@@ -33,6 +57,7 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 dotnet publish "installer\PulseBeat.Installer.csproj" -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:DebugType=none -o "dist\setup"
 Copy-Item "dist\setup\PulseBeat-Setup.exe" "dist\PulseBeat-Setup.exe" -Force
+Invoke-Sign "dist\PulseBeat-Setup.exe"
 & "dist\PulseBeat-Setup.exe" --selftest
 if ($LASTEXITCODE -ne 0) { throw "PulseBeat-Setup --selftest a echoue" }
 
