@@ -1,0 +1,12 @@
+# Rust
+core/target/
+# .NET
+**/bin/
+**/obj/
+app/pulsebeat_core.dll
+# Builds
+dist/
+*.zip
+# System
+.DS_Store
+Thumbs.db

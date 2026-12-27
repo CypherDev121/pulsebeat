@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PulseBeat-Setup</AssemblyName>
+    <RootNamespace>PulseBeat.Installer</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>PulseBeat Setup</Product>
+    <Company>CypherDev121</Company>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\dist\PulseBeat-win-x64.zip" LogicalName="payload.zip" Condition="Exists('..\dist\PulseBeat-win-x64.zip')" />
+  </ItemGroup>
+</Project>
