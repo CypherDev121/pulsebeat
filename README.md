@@ -11,8 +11,8 @@ partagées par la communauté. Aucun asset, logo ou code d'osu! n'est utilisé :
 - **Installateur Windows** (`installer/`) : `PulseBeat-Setup.exe`, fenêtre sombre avec logo en tuile
   rose, texte « Installation en cours... » et barre de progression verte.
   Installe dans `%LOCALAPPDATA%\Programs\PulseBeat`, crée les raccourcis Bureau et Menu Démarrer,
-  s'enregistre dans « Applications et fonctionnalités ». Désinstallation :
-  `PulseBeat-Setup.exe --uninstall`.
+  s'enregistre dans « Applications et fonctionnalités ». Désinstallation : `PulseBeat-Uninstall.exe`
+  (installé avec le jeu) ou `PulseBeat-Setup.exe --uninstall`.
 - **Site web** (`docs/`) : page d'accueil en français, modes, beatmaps de la communauté, menu
   « autres plateformes » (Windows 10+, Android 7+, iOS 13.4+, Linux x64, macOS 12+).
   Protégé contre le XSS (CSP stricte, pas de `innerHTML`, liens vérifiés) — voir `SECURITY.md`.

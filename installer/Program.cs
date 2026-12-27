@@ -9,7 +9,7 @@ namespace PulseBeat.Installer;
 internal static class Program
 {
     public const string AppName = "PulseBeat";
-    public const string AppVersion = "0.2.1";
+    public const string AppVersion = "0.2.2";
     public const string AppId = "PulseBeat";
 
     public static string InstallDir =>
@@ -191,7 +191,8 @@ public sealed class InstallerForm : Form
                 key.SetValue("Publisher", "CypherDev121");
                 key.SetValue("InstallLocation", dir);
                 key.SetValue("DisplayIcon", exe);
-                key.SetValue("UninstallString", $"\"{exe}\" --uninstall");
+                key.SetValue("UninstallString", $"\"{Path.Combine(dir, "PulseBeat-Uninstall.exe")}\"");
+                key.SetValue("QuietUninstallString", $"\"{Path.Combine(dir, "PulseBeat-Uninstall.exe")}\" --quiet");
                 key.SetValue("NoModify", 1, RegistryValueKind.DWord);
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }

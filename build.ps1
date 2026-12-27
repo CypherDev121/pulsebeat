@@ -21,6 +21,12 @@ dotnet publish "app\PulseBeat.csproj" -c Release -r win-x64 --self-contained tru
 New-Item -ItemType Directory -Force -Path "dist\PulseBeat\Beatmaps" | Out-Null
 Copy-Item "beatmaps\*.pbmap" "dist\PulseBeat\Beatmaps\" -Force
 
+Write-Host "Desinstallateur..."
+$csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (-not (Test-Path $csc)) { throw "csc.exe introuvable (.NET Framework 4.8 requis)" }
+& $csc /nologo /target:winexe /optimize+ /out:"dist\PulseBeat\PulseBeat-Uninstall.exe" "uninstaller\PulseBeat-Uninstaller.cs"
+if ($LASTEXITCODE -ne 0) { throw "Compilation de PulseBeat-Uninstall.exe echouee" }
+
 # Signature Authenticode optionnelle : definir PB_SIGN_CERT (fichier .pfx) et PB_SIGN_PASS.
 # Sans certificat de signature de code (autorite reconnue), Windows affiche "Editeur inconnu".
 function Get-SignTool {
