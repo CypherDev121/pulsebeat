@@ -37,12 +37,20 @@ function Get-SignTool {
   return $null
 }
 function Invoke-Sign([string]$file) {
-  if (-not $env:PB_SIGN_CERT) { Write-Host "Signature ignoree (PB_SIGN_CERT non defini): $file"; return }
-  if (-not (Test-Path $env:PB_SIGN_CERT)) { throw "PB_SIGN_CERT introuvable: $env:PB_SIGN_CERT" }
+  if (-not $env:PB_SIGN_CERT -and -not $env:PB_SIGN_THUMBPRINT) {
+    Write-Host "Signature ignoree (PB_SIGN_CERT ou PB_SIGN_THUMBPRINT non defini): $file"; return
+  }
   $st = Get-SignTool
   if (-not $st) { throw "signtool.exe introuvable (installez le Windows SDK)" }
-  $a = @("sign", "/fd", "SHA256", "/f", $env:PB_SIGN_CERT, "/tr", "http://timestamp.digicert.com", "/td", "SHA256")
-  if ($env:PB_SIGN_PASS) { $a += @("/p", $env:PB_SIGN_PASS) }
+  $a = @("sign", "/fd", "SHA256", "/tr", "http://timestamp.digicert.com", "/td", "SHA256")
+  if ($env:PB_SIGN_CERT) {
+    if (-not (Test-Path $env:PB_SIGN_CERT)) { throw "PB_SIGN_CERT introuvable: $env:PB_SIGN_CERT" }
+    $a += @("/f", $env:PB_SIGN_CERT)
+    if ($env:PB_SIGN_PASS) { $a += @("/p", $env:PB_SIGN_PASS) }
+  } else {
+    # Certificat sur token USB / magasin Windows (cle privee non exportable).
+    $a += @("/sha1", $env:PB_SIGN_THUMBPRINT)
+  }
   $a += $file
   & $st @a
   if ($LASTEXITCODE -ne 0) { throw "Echec de signature: $file" }
