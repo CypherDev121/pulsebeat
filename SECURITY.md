@@ -2,7 +2,7 @@
 
 ## Site web (protection XSS)
 
-Le site dans `site/` est statique et applique ces règles :
+Le site dans `docs/` est statique et applique ces règles :
 
 - **Politique CSP stricte** dans `index.html` : `default-src 'self'`, `script-src 'self'`,
   `style-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.

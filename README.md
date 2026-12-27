@@ -13,7 +13,7 @@ beatmaps sont créés par ce projet.
   Installe dans `%LOCALAPPDATA%\Programs\PulseBeat`, crée les raccourcis Bureau et Menu Démarrer,
   s'enregistre dans « Applications et fonctionnalités ». Désinstallation :
   `PulseBeat.exe --uninstall` (ou `PulseBeat-Setup.exe --uninstall`).
-- **Site web** (`site/`) : page d'accueil en français, menu « autres plateformes » avec
+- **Site web** (`docs/`) : page d'accueil en français, menu « autres plateformes » avec
   Windows 10+, Android 7+, iOS 13.4+, Linux x64, macOS 12+ (Apple Silicon / Intel).
   Protégé contre le XSS (CSP stricte, pas de `innerHTML`, liens vérifiés) — voir `SECURITY.md`.
 - **Licence MIT** — voir `LICENSE`.
@@ -32,7 +32,7 @@ Fenêtres de timing : Parfait ±45 ms, Bien ±90 ms, OK ±140 ms.
 | `core/` | Coeur Rust (crate `pulsebeat_core`, tests `cargo test`) |
 | `app/` | Jeu C# (WinForms) — `PulseBeat.exe`, mode `--selftest` |
 | `installer/` | Installateur C# (WinForms) — `PulseBeat-Setup.exe`, modes `--selftest`, `--uninstall` |
-| `site/` | Site vitrine statique (HTML/CSS/JS minifiés) |
+| `docs/` | Site vitrine statique (HTML/CSS/JS minifiés) |
 | `build.ps1` | Construit tout : Rust, jeu, archive, installateur |
 | `SECURITY.md` | Mesures anti-XSS et politique de sécurité |
 
