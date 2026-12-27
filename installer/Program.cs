@@ -9,7 +9,7 @@ namespace PulseBeat.Installer;
 internal static class Program
 {
     public const string AppName = "PulseBeat";
-    public const string AppVersion = "0.2.0";
+    public const string AppVersion = "0.2.1";
     public const string AppId = "PulseBeat";
 
     public static string InstallDir =>
@@ -89,7 +89,7 @@ internal static class Uninstaller
     }
 }
 
-/// <summary>Fenetre d'installation style "now installing..." avec logo rond et barre verte.</summary>
+/// <summary>Fenetre d'installation style "now installing..." avec logo en tuile et barre verte.</summary>
 public sealed class InstallerForm : Form
 {
     private static readonly Color PanelBg = Color.FromArgb(58, 47, 53);
@@ -270,6 +270,18 @@ public sealed class InstallerForm : Form
         return b;
     }
 
+    private static GraphicsPath Rounded(RectangleF r, float radius)
+    {
+        var p = new GraphicsPath();
+        float d = radius * 2;
+        p.AddArc(r.X, r.Y, d, d, 180, 90);
+        p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        p.CloseFigure();
+        return p;
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics;
@@ -278,36 +290,28 @@ public sealed class InstallerForm : Form
         int w = ClientSize.Width, h = ClientSize.Height;
         using (var bg = new SolidBrush(PanelBg)) g.FillRectangle(bg, 0, 0, w, h);
 
-        // Logo rond: anneau blanc, disque rose, motif de triangles discrets, texte "PB!".
-        float cx = w / 2f, cy = 250f, R = 210f;
-        using (var white = new SolidBrush(Color.White)) g.FillEllipse(white, cx - R, cy - R, R * 2, R * 2);
-        using (var disc = new SolidBrush(Pink)) g.FillEllipse(disc, cx - R + 22, cy - R + 22, (R - 22) * 2, (R - 22) * 2);
-        var oldClip = g.Clip;
-        using (var clip = new GraphicsPath())
+        // Logo: tuile carree arrondie sombre, bord degrade cyan-violet, onde de pouls.
+        float cx = w / 2f, cy = 250f, R = 210f, S = 360f;
+        var tile = new RectangleF(cx - S / 2f, cy - S / 2f, S, S);
+        using (var border = new LinearGradientBrush(tile, Color.FromArgb(102, 217, 255), Color.FromArgb(138, 77, 255), 45f))
+        using (var bp = Rounded(tile, 86f))
+            g.FillPath(border, bp);
+        using (var dark = new SolidBrush(Color.FromArgb(23, 16, 36)))
+        using (var ip = Rounded(RectangleF.Inflate(tile, -24f, -24f), 64f))
+            g.FillPath(dark, ip);
+        using (var wave = new Pen(Color.White, 22f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
         {
-            clip.AddEllipse(cx - R + 22, cy - R + 22, (R - 22) * 2, (R - 22) * 2);
-            g.SetClip(clip);
-            using var line = new Pen(Color.FromArgb(28, 160, 50, 100), 2f);
-            for (int i = 0; i < 9; i++)
+            float u = S / 360f;
+            float ex = cx + 122 * u, ey = cy;
+            g.DrawLines(wave, new[]
             {
-                float off = -R + i * 52;
-                g.DrawPolygon(line, new[]
-                {
-                    new PointF(cx + off, cy - R), new PointF(cx + off + 120, cy + R), new PointF(cx + off - 70, cy + R),
-                });
-            }
-            g.SetClip(oldClip, CombineMode.Replace);
-        }
-        using (var text = new SolidBrush(Color.White))
-        {
-            var font = new Font("Segoe UI", 66, FontStyle.Bold);
-            string logo = "PB!";
-            var sz = g.MeasureString(logo, font);
-            // Ombre douce.
-            using var shadow = new SolidBrush(Color.FromArgb(70, 0, 0, 0));
-            g.DrawString(logo, font, shadow, cx - sz.Width / 2 + 3, cy - sz.Height / 2 + 3);
-            g.DrawString(logo, font, text, cx - sz.Width / 2, cy - sz.Height / 2);
-            font.Dispose();
+                new PointF(cx - 122 * u, cy), new PointF(cx - 56 * u, cy), new PointF(cx - 26 * u, cy - 80 * u),
+                new PointF(cx + 8 * u, cy + 86 * u), new PointF(cx + 42 * u, cy - 38 * u), new PointF(cx + 66 * u, cy),
+                new PointF(ex, ey),
+            });
+            using var bead = new SolidBrush(Color.FromArgb(102, 217, 255));
+            float u2 = S / 360f, rr = 15 * u2;
+            g.FillEllipse(bead, ex - rr, ey - rr, rr * 2, rr * 2);
         }
 
         // Arc d'activite autour du logo pendant l'installation.

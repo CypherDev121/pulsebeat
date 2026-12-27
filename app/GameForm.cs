@@ -414,10 +414,22 @@ public sealed class GameForm : Form
 
     private void DrawMenu(Graphics g, int w, int h)
     {
-        using (var glow = new SolidBrush(Color.FromArgb(40, Pink))) g.FillEllipse(glow, w / 2 - 150, 18, 300, 150);
-        using (var logo = new SolidBrush(Pink)) g.FillEllipse(logo, w / 2 - 96, 34, 192, 96);
-        using (var ring = new Pen(Color.White, 6)) g.DrawEllipse(ring, w / 2 - 91, 39, 182, 86);
-        DrawCentered(g, "PB!", _fontM, Color.White, w / 2, 54);
+        using (var glow = new SolidBrush(Color.FromArgb(40, Cyan))) g.FillEllipse(glow, w / 2 - 150, 18, 300, 150);
+        var tile = new RectangleF(w / 2 - 48, 30, 96, 96);
+        using (var tp = Rounded(tile, 24))
+        {
+            using (var dark = new SolidBrush(Color.FromArgb(23, 16, 36))) g.FillPath(dark, tp);
+            using (var bd = new Pen(Cyan, 3f)) g.DrawPath(bd, tp);
+        }
+        using (var wave = new Pen(Color.White, 5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+        {
+            float cx = w / 2f, cy = 78f;
+            g.DrawLines(wave, new[]
+            {
+                new PointF(cx - 32, cy), new PointF(cx - 15, cy), new PointF(cx - 7, cy - 22),
+                new PointF(cx + 2, cy + 24), new PointF(cx + 11, cy - 10), new PointF(cx + 18, cy), new PointF(cx + 32, cy),
+            });
+        }
         DrawCentered(g, "PULSEBEAT", _fontT, Color.White, w / 2, 140);
 
         // 3 modes.

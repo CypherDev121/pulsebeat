@@ -2,13 +2,13 @@
 
 Jeu de rythme **original, gratuit et open source**, avec 3 modes de jeu et des beatmaps
 partagées par la communauté. Aucun asset, logo ou code d'osu! n'est utilisé : le nom, le logo
-« PB! », les musiques et les beatmaps sont créés par ce projet.
+(une onde de pouls sur une tuile sombre), les musiques et les beatmaps sont créés par ce projet.
 
 - **Coeur Rust** (`core/`) : jugement, combo, score, précision, chargement des beatmaps.
   Zéro dépendance, compilé en DLL native `pulsebeat_core.dll` (≈ 145 Ko).
 - **Client C#** (`app/`) : jeu Windows (WinForms, rendu GDI+), appel au coeur Rust par P/Invoke.
   Les musiques sont des WAV synthétisés à la volée (kick, hi-hat, mélodie).
-- **Installateur Windows** (`installer/`) : `PulseBeat-Setup.exe`, fenêtre sombre avec logo rond
+- **Installateur Windows** (`installer/`) : `PulseBeat-Setup.exe`, fenêtre sombre avec logo en tuile
   rose, texte « Installation en cours... » et barre de progression verte.
   Installe dans `%LOCALAPPDATA%\Programs\PulseBeat`, crée les raccourcis Bureau et Menu Démarrer,
   s'enregistre dans « Applications et fonctionnalités ». Désinstallation :

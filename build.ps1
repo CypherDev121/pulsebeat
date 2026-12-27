@@ -26,7 +26,10 @@ Write-Host "[4/5] Test logique du jeu..."
 if ($LASTEXITCODE -ne 0) { throw "PulseBeat --selftest a echoue" }
 
 Write-Host "[5/5] Archive + installateur..."
-Compress-Archive -Path "dist\PulseBeat\*" -DestinationPath "dist\PulseBeat-win-x64.zip" -Force
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = Join-Path $root "dist\PulseBeat-win-x64.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+[System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $root "dist\PulseBeat"), $zip)
 dotnet publish "installer\PulseBeat.Installer.csproj" -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:DebugType=none -o "dist\setup"
 Copy-Item "dist\setup\PulseBeat-Setup.exe" "dist\PulseBeat-Setup.exe" -Force
