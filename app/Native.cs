@@ -10,7 +10,16 @@ public struct PbStats
     public float Accuracy, Progress;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+public struct PbObj
+{
+    public double TimeMs, EndMs;
+    public float X, Y, X2, Y2;
+    public byte Kind, Col;
+}
+
 public enum Judgement { Perfect = 0, Good = 1, Ok = 2, Miss = 3 }
+public enum GameMode { Standard = 0, Catch = 1, Mania = 2 }
 
 /// <summary>Pont P/Invoke vers le coeur Rust (pulsebeat_core.dll).</summary>
 public sealed class GameCore : IDisposable
@@ -27,7 +36,7 @@ public sealed class GameCore : IDisposable
     private static extern uint pb_game_len(IntPtr g);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
-    private static extern bool pb_game_note(IntPtr g, uint i, out double t, out float x, out float y);
+    private static extern bool pb_game_object(IntPtr g, uint i, out PbObj o);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
     private static extern int pb_game_judge(IntPtr g, double deltaMs);
     [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
@@ -53,10 +62,7 @@ public sealed class GameCore : IDisposable
         return pb_game_load(_g, bytes, (nuint)bytes.Length);
     }
 
-    public int Count => (int)pb_game_len(_g);
-
-    public bool TryGetNote(int index, out double timeMs, out float x, out float y) =>
-        pb_game_note(_g, (uint)index, out timeMs, out x, out y);
+    public bool TryGetObject(int index, out PbObj o) => pb_game_object(_g, (uint)index, out o);
 
     public Judgement Judge(double deltaMs) => (Judgement)pb_game_judge(_g, deltaMs);
     public Judgement Miss() => (Judgement)pb_game_miss(_g);

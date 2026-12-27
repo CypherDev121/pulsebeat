@@ -9,7 +9,7 @@ namespace PulseBeat.Installer;
 internal static class Program
 {
     public const string AppName = "PulseBeat";
-    public const string AppVersion = "0.1.0";
+    public const string AppVersion = "0.2.0";
     public const string AppId = "PulseBeat";
 
     public static string InstallDir =>

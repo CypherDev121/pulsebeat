@@ -1,5 +1,14 @@
-//! PulseBeat core: jugement, combo, score et stockage compact des notes.
+//! PulseBeat core: jugement, combo, score et stockage compact des objets de beatmap.
+//! Une seule zone memoire par objet, aucune allocation par note.
 //! Aucune dependance externe. Exporte une API C pour le client C#.
+//!
+//! Format beatmap texte (`.pbmap`):
+//! - lignes `# ...` : commentaires ignores
+//! - lignes `@cle:valeur` : metadonnees ignorees par le coeur (lues par le client)
+//! - lignes `temps_ms,x,y,kind[,fin_ms[,x2,y2]]` :
+//!     kind 0 = cercle / fruit / note mania
+//!     kind 1 = slider Standard (fin_ms, x2, y2 = fin du glissement)
+//!     kind 2 = spinner Standard (fin_ms = duree)
 
 use std::slice;
 
@@ -12,11 +21,36 @@ pub const WINDOW_PERFECT: f64 = 45.0;
 pub const WINDOW_GOOD: f64 = 90.0;
 pub const WINDOW_OK: f64 = 140.0;
 
+pub const KIND_CIRCLE: u8 = 0;
+pub const KIND_SLIDER: u8 = 1;
+pub const KIND_SPINNER: u8 = 2;
+
+const MAX_OBJECTS: usize = 10_000;
+
 #[derive(Clone, Copy)]
 struct Note {
     time_ms: f64,
+    end_ms: f64,
     x: f32,
     y: f32,
+    x2: f32,
+    y2: f32,
+    kind: u8,
+    col: u8,
+}
+
+/// Objet expose au client C# (layout C identique).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Obj {
+    pub time_ms: f64,
+    pub end_ms: f64,
+    pub x: f32,
+    pub y: f32,
+    pub x2: f32,
+    pub y2: f32,
+    pub kind: u8,
+    pub col: u8,
 }
 
 /// Etat expose au client C# (layout C).
@@ -60,43 +94,88 @@ impl Game {
         }
     }
 
-    /// Charge un beatmap texte: lignes `temps_ms,x,y`, `#` = commentaire.
-    /// Retourne le nombre de notes ou -1 si invalide (max 10000 notes).
+    /// Charge un beatmap texte. Retourne le nombre d'objets ou -1 si invalide.
     pub fn load(&mut self, text: &str) -> i32 {
         self.reset();
         for raw in text.lines() {
             let line = raw.trim();
-            if line.is_empty() || line.starts_with('#') {
+            if line.is_empty() || line.starts_with('#') || line.starts_with('@') {
                 continue;
             }
-            let mut it = line.split(',');
-            let (Some(t), Some(x), Some(y)) = (it.next(), it.next(), it.next()) else {
+            let mut parts = line.split(',');
+            let (Some(t), Some(x), Some(y), Some(k)) =
+                (parts.next(), parts.next(), parts.next(), parts.next())
+            else {
                 self.notes.clear();
                 return -1;
             };
-            let (Ok(t), Ok(x), Ok(y)) = (
+            let (Ok(t), Ok(x), Ok(y), Ok(kind)) = (
                 t.trim().parse::<f64>(),
                 x.trim().parse::<f32>(),
                 y.trim().parse::<f32>(),
+                k.trim().parse::<u8>(),
             ) else {
                 self.notes.clear();
                 return -1;
             };
-            if !t.is_finite() || !x.is_finite() || !y.is_finite() || t < 0.0 {
+            let end_ms = match parts.next() {
+                Some(v) => match v.trim().parse::<f64>() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        self.notes.clear();
+                        return -1;
+                    }
+                },
+                None => t,
+            };
+            let x2 = match parts.next() {
+                Some(v) => match v.trim().parse::<f32>() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        self.notes.clear();
+                        return -1;
+                    }
+                },
+                None => x,
+            };
+            let y2 = match parts.next() {
+                Some(v) => match v.trim().parse::<f32>() {
+                    Ok(v) => v,
+                    Err(_) => {
+                        self.notes.clear();
+                        return -1;
+                    }
+                },
+                None => y,
+            };
+            let valid = t.is_finite()
+                && end_ms.is_finite()
+                && x.is_finite()
+                && y.is_finite()
+                && x2.is_finite()
+                && y2.is_finite()
+                && t >= 0.0
+                && end_ms >= t
+                && kind <= KIND_SPINNER
+                && self.notes.len() < MAX_OBJECTS;
+            if !valid {
                 self.notes.clear();
                 return -1;
             }
-            if self.notes.len() >= 10_000 {
-                self.notes.clear();
-                return -1;
-            }
+            // y peut porter une colonne mania (0..3): on ne borne pas y a 1.
             self.notes.push(Note {
                 time_ms: t,
-                x: x.clamp(0.0, 1.0),
-                y: y.clamp(0.0, 1.0),
+                end_ms,
+                x,
+                y,
+                x2: x2.clamp(0.0, 1.0),
+                y2: y2.clamp(0.0, 1.0),
+                kind,
+                col: 0,
             });
         }
-        self.notes.sort_unstable_by(|a, b| a.time_ms.total_cmp(&b.time_ms));
+        self.notes
+            .sort_unstable_by(|a, b| a.time_ms.total_cmp(&b.time_ms).then(a.kind.cmp(&b.kind)));
         self.notes.len() as i32
     }
 
@@ -113,15 +192,28 @@ impl Game {
         self.miss = 0;
     }
 
-    pub fn note(&self, index: usize) -> Option<(f64, f32, f32)> {
-        self.notes.get(index).map(|n| (n.time_ms, n.x, n.y))
+    pub fn note(&self, index: usize) -> Option<Obj> {
+        self.notes.get(index).map(|n| Obj {
+            time_ms: n.time_ms,
+            end_ms: n.end_ms,
+            x: n.x,
+            y: n.y,
+            x2: n.x2,
+            y2: n.y2,
+            kind: n.kind,
+            col: n.col,
+        })
     }
 
     pub fn len(&self) -> usize {
         self.notes.len()
     }
 
-    /// Juge une frappe avec l'erreur de timing en ms. Compte toujours la note.
+    pub fn is_empty(&self) -> bool {
+        self.notes.is_empty()
+    }
+
+    /// Juge une frappe avec l'erreur de timing en ms. Compte toujours l'objet.
     pub fn judge(&mut self, delta_ms: f64) -> i32 {
         let d = delta_ms.abs();
         let kind = if d <= WINDOW_PERFECT {
@@ -137,7 +229,7 @@ impl Game {
         kind
     }
 
-    /// Enregistre une note manquee (sortie de fenetre).
+    /// Enregistre un objet manque (sortie de fenetre).
     pub fn miss_note(&mut self) -> i32 {
         self.apply(JUDGE_MISS);
         JUDGE_MISS
@@ -233,10 +325,13 @@ pub unsafe extern "C" fn pb_game_free(game: *mut Game) {
 /// `game` valide, `(ptr, len)` une chaine UTF-8 valide.
 #[no_mangle]
 pub unsafe extern "C" fn pb_game_load(game: *mut Game, ptr: *const u8, len: usize) -> i32 {
-    if game.is_null() || ptr.is_null() {
+    if game.is_null() || (ptr.is_null() && len > 0) {
         return -1;
     }
-    let bytes = slice::from_raw_parts(ptr, len);
+    if len > 4_000_000 {
+        return -1;
+    }
+    let bytes = if len == 0 { &[] } else { slice::from_raw_parts(ptr, len) };
     match std::str::from_utf8(bytes) {
         Ok(s) => (*game).load(s),
         Err(_) => -1,
@@ -254,23 +349,15 @@ pub unsafe extern "C" fn pb_game_len(game: *const Game) -> u32 {
 }
 
 /// # Safety
-/// `game` valide, `out_*` non nuls.
+/// `game` valide, `out` non nul et aligne.
 #[no_mangle]
-pub unsafe extern "C" fn pb_game_note(
-    game: *const Game,
-    index: u32,
-    out_time: *mut f64,
-    out_x: *mut f32,
-    out_y: *mut f32,
-) -> bool {
-    if game.is_null() || out_time.is_null() || out_x.is_null() || out_y.is_null() {
+pub unsafe extern "C" fn pb_game_object(game: *const Game, index: u32, out: *mut Obj) -> bool {
+    if game.is_null() || out.is_null() {
         return false;
     }
     match (*game).note(index as usize) {
-        Some((t, x, y)) => {
-            *out_time = t;
-            *out_x = x;
-            *out_y = y;
+        Some(o) => {
+            *out = o;
             true
         }
         None => false,
@@ -298,7 +385,7 @@ pub unsafe extern "C" fn pb_game_miss(game: *mut Game) -> i32 {
 }
 
 /// # Safety
-/// `game` valide, `out` non nul.
+/// `game` valide, `out` non nul et aligne.
 #[no_mangle]
 pub unsafe extern "C" fn pb_game_stats(game: *const Game, out: *mut Stats) -> bool {
     if game.is_null() || out.is_null() {
@@ -322,21 +409,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn load_valid_and_sorted() {
+    fn load_circles_sorted() {
         let mut g = Game::new();
-        let n = g.load("# test\n1000,0.5,0.5\n500,0.2,0.8\n\n");
+        let n = g.load("# test\n@mode:standard\n@title:Demo\n1000,0.5,0.5,0\n500,0.2,0.8,0\n\n");
         assert_eq!(n, 2);
-        assert_eq!(g.note(0).unwrap().0, 500.0);
-        assert_eq!(g.note(1).unwrap().0, 1000.0);
+        let a = g.note(0).unwrap();
+        assert_eq!((a.time_ms, a.kind, a.x, a.y), (500.0, 0, 0.2, 0.8));
+        assert_eq!(g.note(1).unwrap().time_ms, 1000.0);
+    }
+
+    #[test]
+    fn load_slider_and_spinner() {
+        let mut g = Game::new();
+        let n = g.load("1000,0.2,0.3,1,2000,0.8,0.7\n3000,0.5,0.5,2,4000\n");
+        assert_eq!(n, 2);
+        let s = g.note(0).unwrap();
+        assert_eq!(s.kind, KIND_SLIDER);
+        assert_eq!((s.time_ms, s.end_ms, s.x2, s.y2), (1000.0, 2000.0, 0.8, 0.7));
+        let sp = g.note(1).unwrap();
+        assert_eq!(sp.kind, KIND_SPINNER);
+        assert_eq!((sp.time_ms, sp.end_ms), (3000.0, 4000.0));
+    }
+
+    #[test]
+    fn load_mania_columns_keep_x() {
+        let mut g = Game::new();
+        assert_eq!(g.load("100,3,0,0\n200,0,0,0\n"), 2);
+        assert_eq!(g.note(0).unwrap().x, 3.0);
+        assert_eq!(g.note(1).unwrap().x, 0.0);
     }
 
     #[test]
     fn load_rejects_bad_input() {
         let mut g = Game::new();
-        assert_eq!(g.load("abc,1,2"), -1);
-        assert_eq!(g.load("100,0.5"), -1);
-        assert_eq!(g.load("-5,0.5,0.5"), -1);
-        assert_eq!(g.load("NaN,0.5,0.5"), -1);
+        assert_eq!(g.load("abc,1,2,0"), -1);
+        assert_eq!(g.load("100,0.5,0.5"), -1);
+        assert_eq!(g.load("-5,0.5,0.5,0"), -1);
+        assert_eq!(g.load("NaN,0.5,0.5,0"), -1);
+        assert_eq!(g.load("100,0.5,0.5,9"), -1);
+        assert_eq!(g.load("500,0.5,0.5,1,400,0.2,0.2"), -1);
+        assert_eq!(g.load("100,0.5,0.5,0,abc"), -1);
         assert_eq!(g.len(), 0);
     }
 
@@ -360,7 +472,7 @@ mod tests {
     #[test]
     fn combo_and_accuracy() {
         let mut g = Game::new();
-        g.load("0,0,0\n500,0,0\n1000,0,0\n");
+        g.load("0,0.5,0.5,0\n500,0.5,0.5,0\n1000,0.5,0.5,0\n");
         g.judge(0.0);
         g.miss_note();
         g.judge(80.0);

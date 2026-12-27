@@ -18,6 +18,9 @@ New-Item -ItemType Directory -Force -Path "dist\PulseBeat" | Out-Null
 dotnet publish "app\PulseBeat.csproj" -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:DebugType=none -o "dist\PulseBeat"
 
+New-Item -ItemType Directory -Force -Path "dist\PulseBeat\Beatmaps" | Out-Null
+Copy-Item "beatmaps\*.pbmap" "dist\PulseBeat\Beatmaps\" -Force
+
 Write-Host "[4/5] Test logique du jeu..."
 & "dist\PulseBeat\PulseBeat.exe" --selftest
 if ($LASTEXITCODE -ne 0) { throw "PulseBeat --selftest a echoue" }
