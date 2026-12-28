@@ -21,7 +21,7 @@ dotnet publish "app\PulseBeat.csproj" -c Release -r win-x64 --self-contained tru
 New-Item -ItemType Directory -Force -Path "dist\PulseBeat\Beatmaps" | Out-Null
 Copy-Item "beatmaps\*.pbmap" "dist\PulseBeat\Beatmaps\" -Force
 
-Write-Host "Desinstallateur..."
+Write-Host "Uninstaller..."
 $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (-not (Test-Path $csc)) { throw "csc.exe introuvable (.NET Framework 4.8 requis)" }
 & $csc /nologo /target:winexe /optimize+ /out:"dist\PulseBeat\PulseBeat-Uninstall.exe" "uninstaller\PulseBeat-Uninstaller.cs"

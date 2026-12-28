@@ -1,112 +1,113 @@
 # PulseBeat
 
-Jeu de rythme **original, gratuit et open source**, avec 3 modes de jeu et des beatmaps
-partagées par la communauté. Aucun asset, logo ou code d'osu! n'est utilisé : le nom, le logo
-(une onde de pouls sur une tuile sombre), les musiques et les beatmaps sont créés par ce projet.
+**Original, free and open source** rhythm game with 3 game modes and community beatmaps.
+No osu! asset, logo or code is used: the name, the logo (a pulse wave on a dark tile), the
+music and the beatmaps are made by this project.
 
-- **Coeur Rust** (`core/`) : jugement, combo, score, précision, chargement des beatmaps.
-  Zéro dépendance, compilé en DLL native `pulsebeat_core.dll` (≈ 145 Ko).
-- **Client C#** (`app/`) : jeu Windows (WinForms, rendu GDI+), appel au coeur Rust par P/Invoke.
-  Les musiques sont des WAV synthétisés à la volée (kick, hi-hat, mélodie).
-- **Installateur Windows** (`installer/`) : `PulseBeat-Setup.exe`, fenêtre sombre avec logo en tuile
-  rose, texte « Installation en cours... » et barre de progression verte.
-  Installe dans `%LOCALAPPDATA%\Programs\PulseBeat`, crée les raccourcis Bureau et Menu Démarrer,
-  s'enregistre dans « Applications et fonctionnalités ». Désinstallation : `PulseBeat-Uninstall.exe`
-  (installé avec le jeu) ou `PulseBeat-Setup.exe --uninstall`.
-- **Site web** (`docs/`) : page d'accueil en français, modes, beatmaps de la communauté, menu
-  « autres plateformes » (Windows 10+, Android 7+, iOS 13.4+, Linux x64, macOS 12+).
-  Protégé contre le XSS (CSP stricte, pas de `innerHTML`, liens vérifiés) — voir `SECURITY.md`.
-- **Licence MIT** — voir `LICENSE`.
+- **Rust core** (`core/`): judgement, combo, score, accuracy, beatmap loading.
+  Zero dependencies, compiled into the native DLL `pulsebeat_core.dll` (~145 KB).
+- **C# client** (`app/`): Windows game (WinForms, GDI+ rendering), calls the Rust core by P/Invoke.
+  The music is WAV synthesized on the fly (kick, hi-hat, melody).
+- **Windows installer** (`installer/`): `PulseBeat-Setup.exe`, dark window with the tile logo,
+  "Now installing..." text and a green progress bar.
+  Installs into `%LOCALAPPDATA%\Programs\PulseBeat`, creates Desktop and Start Menu shortcuts,
+  registers in "Apps and features". Uninstall: `PulseBeat-Uninstall.exe` (installed with the
+  game) or `PulseBeat-Setup.exe --uninstall`.
+- **Website** (`docs/`): English by default with 16 languages, game modes, community beatmaps,
+  "other platforms" menu (Windows 10+, Android 7+, iOS 13.4+, Linux x64, macOS 12+).
+  XSS protection (strict CSP, no `innerHTML`, checked links) — see `SECURITY.md`.
+- **MIT license** — see `LICENSE`.
 
-## Les 3 modes de jeu
+## The 3 game modes
 
-| Mode | Gameplay | Commandes |
+| Mode | Gameplay | Controls |
 |---|---|---|
-| **Pulse!Standard** | Cercles à cliquer en rythme, **sliders** (glissières) et **spinners** (toupies) | Souris : clic gauche sur le cercle quand l'anneau le touche ; maintiens/clique sur les sliders et spinners |
-| **Pulse!Catch** | Un panier (personnage) se déplace horizontalement pour attraper les fruits qui tombent en rythme | Souris : bouge à gauche/droite |
-| **Pulse!mania** | Notes verticales sur **4 colonnes** (style piano / VSRG) | Clavier : `D` `F` `J` `K` |
+| **Pulse!Standard** | Click circles on the beat, **sliders** and **spinners** | Mouse: left click on the circle when the ring reaches it; hold/click sliders and spinners |
+| **Pulse!Catch** | A basket (character) moves left and right to catch fruits falling on the beat | Mouse: move left/right |
+| **Pulse!mania** | Vertical notes on **4 columns** (piano / VSRG style) | Keyboard: `D` `F` `J` `K` |
 
-Fenêtres de timing : Parfait ±45 ms, Bien ±90 ms, OK ±140 ms. Score avec bonus de combo
-(jusqu'à x2 à 100 de combo), précision et rang S/A/B/C/D.
+Timing windows: Perfect ±45 ms, Good ±90 ms, OK ±140 ms. Score with combo bonus
+(up to x2 at 100 combo), accuracy and rank S/A/B/C/D.
 
-## Jouer
+## Play
 
-Télécharge `PulseBeat-Setup.exe` depuis les releases GitHub, puis lance l'installateur.
+Download `PulseBeat-Setup.exe` from the GitHub releases, then run the installer.
 
-Menu du jeu :
-- `Gauche`/`Droite` ou `1` `2` `3` : choisir le mode (ou clic sur les boutons de mode).
-- `Haut`/`Bas` : choisir la beatmap (ou clic sur la liste).
-- `Entrée`/`Espace` : jouer. `R` : recommencer. `Échap` : menu / quitter.
-- `R` dans le menu : recharger les beatmaps de la communauté.
+Game menu:
+- `Left`/`Right` or `1` `2` `3`: pick the mode (or click the mode buttons).
+- `Up`/`Down`: pick the beatmap (or click the list).
+- `Enter`/`Space`: play. `R`: restart. `Esc`: menu / quit.
+- `R` in the menu: reload community beatmaps.
 
-## Beatmaps de la communauté (`.pbmap`)
+## Community beatmaps (`.pbmap`)
 
-Dépose un fichier `.pbmap` dans le dossier `Beatmaps` à côté de `PulseBeat.exe` ou dans
-`%LOCALAPPDATA%\PulseBeat\Beatmaps`. Il apparaît dans le menu du mode choisi.
+Put a `.pbmap` file in the `Beatmaps` folder next to `PulseBeat.exe` or in
+`%LOCALAPPDATA%\PulseBeat\Beatmaps`. It appears in the menu of the selected mode.
 
-Format texte :
+Text format:
 
 ```
-# commentaire
-@mode:standard        # standard, catch ou mania
+# comment
+@mode:standard        # standard, catch or mania
 @title:Starlight Steps
-@artist:Communaute PulseBeat
+@artist:Community PulseBeat
 @creator:Demo
-@bpm:96               # sert à synthétiser la musique si pas de fichier audio
-@length:40            # durée en secondes
-@audio:ma_musique.wav # optionnel, WAV dans le même dossier que le .pbmap
-# objets : temps_ms,x,y,kind[,fin_ms[,x2,y2]]
+@bpm:96               # used to synthesize the music when there is no audio file
+@length:40            # duration in seconds
+@audio:my_music.wav   # optional, WAV in the same folder as the .pbmap
+# objects: time_ms,x,y,kind[,end_ms[,x2,y2]]
 2500,0.30,0.35,0
 3750,0.45,0.65,1,4375,0.75,0.70
 10000,0.50,0.50,2,11875
 ```
 
-- **Standard** : `kind 0` cercle (`x,y` entre 0 et 1), `kind 1` slider (`fin_ms`, `x2,y2` = fin du
-  glissement), `kind 2` spinner (`fin_ms` = fin).
-- **Catch** : `temps_ms,x,0,0` — `x` = position horizontale entre 0 et 1.
-- **mania** : `temps_ms,colonne,0,0` — `colonne` = 0, 1, 2 ou 3 (`D` `F` `J` `K`).
+- **Standard**: `kind 0` circle (`x,y` between 0 and 1), `kind 1` slider (`end_ms`, `x2,y2` = end of
+  the slide), `kind 2` spinner (`end_ms` = end).
+- **Catch**: `time_ms,x,0,0` — `x` = horizontal position between 0 and 1.
+- **mania**: `time_ms,column,0,0` — `column` = 0, 1, 2 or 3 (`D` `F` `J` `K`).
 
-3 beatmaps d'exemple sont dans `beatmaps/` (`starlight_steps.pbmap`, `fruit_garden.pbmap`,
-`piano_rush.pbmap`) et sont installées avec le jeu. Pour partager une beatmap, ouvre une
-discussion ou une pull request sur le dépôt GitHub.
+3 sample beatmaps are in `beatmaps/` (`starlight_steps.pbmap`, `fruit_garden.pbmap`,
+`piano_rush.pbmap`) and are installed with the game. To share a beatmap, open a
+discussion or a pull request on the GitHub repository.
 
 ## Structure
 
-| Chemin | Rôle |
+| Path | Role |
 |---|---|
-| `core/` | Coeur Rust (crate `pulsebeat_core`, tests `cargo test`) |
-| `app/` | Jeu C# (WinForms) — `PulseBeat.exe`, mode `--selftest` |
-| `installer/` | Installateur C# (WinForms) — `PulseBeat-Setup.exe`, modes `--selftest`, `--uninstall` |
-| `beatmaps/` | Beatmaps de la communauté livrées avec le jeu (`.pbmap`) |
-| `docs/` | Site vitrine statique (HTML/CSS/JS minifiés) |
-| `build.ps1` | Construit tout : Rust, jeu, archive, installateur |
-| `SECURITY.md` | Mesures anti-XSS et politique de sécurité |
+| `core/` | Rust core (crate `pulsebeat_core`, tests `cargo test`) |
+| `app/` | C# game (WinForms) — `PulseBeat.exe`, mode `--selftest` |
+| `installer/` | C# installer (WinForms) — `PulseBeat-Setup.exe`, modes `--selftest`, `--uninstall` |
+| `uninstaller/` | C# uninstaller (`PulseBeat-Uninstall.exe`, compiled with `csc.exe`) |
+| `beatmaps/` | Community beatmaps shipped with the game (`.pbmap`) |
+| `docs/` | Static website (minified HTML/CSS/JS) |
+| `build.ps1` | Builds everything: Rust, game, archive, uninstaller, installer |
+| `SECURITY.md` | Anti-XSS measures and security policy |
 
-## Construire
+## Build
 
-Prérequis : Rust (stable, cible `x86_64-pc-windows-msvc`), .NET SDK 11 avec le pack Windows
-Desktop.
+Requirements: Rust (stable, target `x86_64-pc-windows-msvc`), .NET SDK 11 with the Windows
+Desktop pack.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Résultat : `dist\PulseBeat-Setup.exe` (installateur autonome, sans .NET à installer) et
+Result: `dist\PulseBeat-Setup.exe` (standalone installer, no .NET to install) and
 `dist\PulseBeat-win-x64.zip`.
 
-## API du coeur Rust
+## Rust core API
 
-| Fonction C | Rôle |
+| C function | Role |
 |---|---|
-| `pb_game_new` / `pb_game_free` | Crée / libère une partie |
-| `pb_game_load(game, ptr, len)` | Charge un beatmap texte (lignes `#` et `@` ignorées) ; renvoie le nombre d'objets ou -1 |
-| `pb_game_len` / `pb_game_object` | Lit un objet : `time_ms, end_ms, x, y, x2, y2, kind` (kind 0 objet, 1 slider, 2 spinner) |
-| `pb_game_judge(game, delta_ms)` | Juge une frappe : 0 Parfait, 1 Bien, 2 OK, 3 Raté |
-| `pb_game_miss(game)` | Compte un objet manqué |
-| `pb_game_stats(game, out)` | Score, combo, combo max, compteurs, précision, progression |
-| `pb_game_reset(game)` | Remet la partie à zéro |
+| `pb_game_new` / `pb_game_free` | Create / free a game |
+| `pb_game_load(game, ptr, len)` | Load a text beatmap (lines `#` and `@` ignored); returns the object count or -1 |
+| `pb_game_len` / `pb_game_object` | Read one object: `time_ms, end_ms, x, y, x2, y2, kind` (kind 0 object, 1 slider, 2 spinner) |
+| `pb_game_judge(game, delta_ms)` | Judge a hit: 0 Perfect, 1 Good, 2 OK, 3 Miss |
+| `pb_game_miss(game)` | Count a missed object |
+| `pb_game_stats(game, out)` | Score, combo, max combo, counters, accuracy, progress |
+| `pb_game_reset(game)` | Reset the game |
 
-## Plateformes
+## Platforms
 
-Windows 10 ou plus (x64) est disponible. Android, iOS, Linux et macOS sont dans la feuille de
-route : le choix de la plateforme sur le site renvoie vers les releases GitHub en attendant.
+Windows 10 or later (x64) is available. Android, iOS, Linux and macOS are on the roadmap:
+picking a platform on the website links to the GitHub releases in the meantime.

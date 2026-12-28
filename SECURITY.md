@@ -1,59 +1,57 @@
-# Sécurité — PulseBeat
+# Security — PulseBeat
 
-## Site web (protection XSS)
+## Website (XSS protection)
 
-Le site dans `docs/` est statique et applique ces règles :
+The site in `docs/` is static and applies these rules:
 
-- **Politique CSP stricte** dans `index.html` : `default-src 'self'`, `script-src 'self'`,
+- **Strict CSP policy** in `index.html`: `default-src 'self'`, `script-src 'self'`,
   `style-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
-  Aucun script ou style en ligne, aucun code externe.
-- **Aucun `innerHTML`** : le JavaScript (`site/assets/app.js`) écrit uniquement avec
-  `textContent` et modifie les attributs avec `setAttribute`.
-- **Liens vérifiés** : une URL lue depuis un attribut `data-url` n'est acceptée que si elle est en
-  `https://`, sur l'hôte `github.com`, dans le dépôt `CypherDev121/pulsebeat`. Sinon, le lien de
-  repli est utilisé.
-- **Échappement HTML** : tout texte visible est écrit en dur dans le HTML (pas de contenu venu
-  d'un utilisateur ou d'une URL).
-- **`rel="noopener"`** sur tous les liens externes.
-- **Référent limité** : `Referrer-Policy: strict-origin-when-cross-origin`.
+  No inline script or style, no external code.
+- **No `innerHTML`**: the JavaScript (`docs/assets/app.js`) writes only with
+  `textContent` and changes attributes with `setAttribute`.
+- **Checked links**: a URL read from a `data-url` attribute is accepted only if it is
+  `https://`, on host `github.com`, in repository `CypherDev121/pulsebeat`. Otherwise the
+  fallback link is used.
+- **HTML escaping**: all visible text is written in the HTML (no content from a user or a URL).
+- **`rel="noopener"`** on all external links.
+- **Limited referrer**: `Referrer-Policy: strict-origin-when-cross-origin`.
 
-## Application de bureau
+## Desktop app
 
-- L'installateur extrait l'archive dans `%LOCALAPPDATA%\Programs\PulseBeat` uniquement.
-  Chaque chemin extrait est vérifié pour bloquer le « zip slip » (sortie du dossier cible).
-- L'installateur ne demande pas de droits administrateur (`asInvoker`).
-- Le coeur Rust valide toutes les données de beatmap (UTF-8, nombres finis, 10 000 notes max,
-  positions bornées entre 0 et 1). Une entrée invalide renvoie `-1`.
-- L'API C vérifie les pointeurs nuls avant chaque accès.
+- The installer extracts the archive into `%LOCALAPPDATA%\Programs\PulseBeat` only.
+  Each extracted path is checked to block "zip slip" (writing outside the target folder).
+- The installer does not ask for administrator rights (`asInvoker`).
+- The Rust core validates all beatmap data (UTF-8, finite numbers, 10000 notes max,
+  positions between 0 and 1). An invalid input returns `-1`.
+- The C API checks null pointers before each access.
 
-## Avertissement SmartScreen (Windows)
+## SmartScreen warning (Windows)
 
-Windows peut afficher « Windows a protégé votre ordinateur » avec « Éditeur inconnu » au
-lancement de `PulseBeat-Setup.exe`. Ce n'est pas un virus : l'exécutable n'est pas signé
-numériquement. Les versions publiées (v0.2.0 et avant) ne sont pas signées.
+Windows may show "Windows protected your PC" with "Unknown publisher" when you run
+`PulseBeat-Setup.exe`. This is not a virus: the executable is not digitally signed.
+Released versions (up to v0.2.2) are not signed.
 
-- Pour installer : cliquer sur « Informations complémentaires » puis « Exécuter quand même ».
-- Pour vérifier le fichier : comparer son empreinte SHA-256 avec le fichier `SHA256SUMS.txt`
-  joint à la release GitHub (`certutil -hashfile PulseBeat-Setup.exe SHA256`).
-- Pour supprimer l'avertissement pour tous les utilisateurs : il faut un certificat de signature
-de code (OV ou EV, acheté auprès d'une autorité reconnue, avec vérification d'identité).
-  Un certificat auto-signé ou une licence ne suffit pas : Windows ne lui fait pas confiance.
-- Le build signe automatiquement les exécutables si les variables `PB_SIGN_CERT` (chemin du
-  fichier `.pfx`) et `PB_SIGN_PASS` (mot de passe) sont définies. Il utilise `signtool.exe`
-  avec horodatage SHA-256. Le résultat se vérifie avec
-  `Get-AuthenticodeSignature dist\PulseBeat-Setup.exe`.
-- La licence MIT ne change rien à SmartScreen ni à UAC : elle donne seulement des droits sur le code.
+- To install: click "More info" then "Run anyway".
+- To check the file: compare its SHA-256 hash with the `SHA256SUMS.txt` file attached to the
+  GitHub release (`certutil -hashfile PulseBeat-Setup.exe SHA256`).
+- To remove the warning for all users: you need a code signing certificate (OV or EV, bought
+  from a trusted authority, with identity verification). A self-signed certificate or a
+  license is not enough: Windows does not trust it.
+- The build signs the executables automatically when `PB_SIGN_CERT` (path to the `.pfx` file)
+  and `PB_SIGN_PASS` (password) are set, or when `PB_SIGN_THUMBPRINT` (thumbprint of a
+  certificate on a USB token / Windows store) is set. It uses `signtool.exe` with SHA-256
+  timestamping. Check the result with `Get-AuthenticodeSignature dist\PulseBeat-Setup.exe`.
+- The MIT license changes nothing for SmartScreen or UAC: it only gives rights on the code.
 
-## UAC (droits administrateur)
+## UAC (administrator rights)
 
-- L'installateur et le jeu demandent le niveau `asInvoker` : ils s'installent dans
-  `%LOCALAPPDATA%` et n'ont pas besoin de droits administrateur.
-- Pour exécuter en administrateur : clic droit sur `PulseBeat-Setup.exe` puis
-  « Exécuter en tant qu'administrateur ». Windows demande l'accord UAC.
-  Le programme ne demande pas l'élévation automatiquement.
+- The installer and the game use the `asInvoker` level: they install into `%LOCALAPPDATA%`
+  and do not need administrator rights.
+- To run as administrator: right-click `PulseBeat-Setup.exe` then "Run as administrator".
+  Windows asks for UAC approval. The program does not request elevation automatically.
 
-## Signaler une vulnérabilité
+## Report a vulnerability
 
-Ouvre une « Security advisory » privée sur
+Open a private "Security advisory" at
 <https://github.com/CypherDev121/pulsebeat/security/advisories/new>.
-N'ouvre pas d'issue publique pour une vulnérabilité.
+Do not open a public issue for a vulnerability.
